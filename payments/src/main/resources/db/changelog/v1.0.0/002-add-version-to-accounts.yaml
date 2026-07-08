@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-version-to-accounts
+      author: orbitaMarketPayments
+      changes:
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: version
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
