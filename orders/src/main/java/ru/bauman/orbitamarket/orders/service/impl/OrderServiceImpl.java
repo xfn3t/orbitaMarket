@@ -1,27 +1,41 @@
 package ru.bauman.orbitamarket.orders.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bauman.orbitamarket.orders.entity.Order;
+import ru.bauman.orbitamarket.orders.entity.OutboxMessage;
 import ru.bauman.orbitamarket.orders.entity.enums.OrderStatus;
 import ru.bauman.orbitamarket.orders.entity.enums.ProductType;
 import ru.bauman.orbitamarket.orders.exception.OrderNotFoundException;
 import ru.bauman.orbitamarket.orders.repository.OrderRepository;
+import ru.bauman.orbitamarket.orders.repository.OutboxRepository;
 import ru.bauman.orbitamarket.orders.service.OrderService;
 import ru.bauman.orbitamarket.orders.service.OrderValidator;
 import ru.bauman.orbitamarket.orders.service.dto.CreateOrderDto;
 import ru.bauman.orbitamarket.orders.service.dto.OrderDto;
+import ru.bauman.orbitamarket.orders.service.dto.event.PaymentRequestEvent;
 import ru.bauman.orbitamarket.orders.service.mapper.OrderMapper;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
-    
+
+    @Value("${app.kafka.topics.payment-request}")
+    private String paymentRequestTopic;
+
     private final OrderRepository orderRepository;
+    private final OutboxRepository outboxRepository;
     private final OrderMapper orderMapper;
     private final OrderValidator validator;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -30,15 +44,42 @@ public class OrderServiceImpl implements OrderService {
         validator.validatePrice(dto.price());
         validator.validatePayload(productType, dto.payload());
 
+        UUID orderId = UUID.randomUUID();
         Order order = new Order(
-            UUID.randomUUID(),
+            orderId,
             dto.accountUid(),
             productType,
             OrderStatus.CREATED,
             dto.price(),
             dto.payload()
         );
-        return orderMapper.toDto(orderRepository.save(order));
+        orderRepository.save(order);
+
+        PaymentRequestEvent event = new PaymentRequestEvent(
+            UUID.randomUUID(),
+            orderId,
+            dto.accountUid(),
+            dto.price(),
+            Instant.now()
+        );
+        try {
+            String payload = objectMapper.writeValueAsString(event);
+            outboxRepository.save(
+                new OutboxMessage(event.eventId(), paymentRequestTopic, payload)
+            );
+            log.info(
+                "Payment request event {} persisted to outbox for order {}",
+                event.eventId(),
+                orderId
+            );
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(
+                "Failed to serialize payment request event",
+                e
+            );
+        }
+
+        return orderMapper.toDto(order);
     }
 
     @Override
@@ -46,8 +87,9 @@ public class OrderServiceImpl implements OrderService {
     public OrderDto getByUid(UUID uid) {
         Order order = orderRepository
             .findById(uid)
-            .orElseThrow(() -> new OrderNotFoundException("Order not found: " + uid));
-
+            .orElseThrow(() ->
+                new OrderNotFoundException("Order not found: " + uid)
+            );
         return orderMapper.toDto(order);
     }
 }

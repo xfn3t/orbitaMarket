@@ -1,4 +1,9 @@
 spring:
   datasource:
-    url: jdbc:postgresql://orders-db:5432/orbitamarket_orders
+    url: jdbc:postgresql://orders-db:5432/${ORDERS_POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
+
+  kafka:
+    bootstrap-servers: kafka:9092
