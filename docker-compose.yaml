@@ -1,0 +1,87 @@
+services:
+  payments-db:
+    image: postgres:15-alpine
+    container_name: orbitamarket-payments-db
+    env_file:
+      - .env
+    ports:
+      - "${PAYMENTS_DB_PORT:-5432}:5432"
+    volumes:
+      - payments-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  users-db:
+    image: postgres:15-alpine
+    container_name: orbitamarket-users-db
+    env_file:
+      - .env
+    ports:
+      - "${USERS_DB_PORT:-5433}:5432"
+    volumes:
+      - users-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USERS_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  orders-db:
+    image: postgres:15-alpine
+    container_name: orbitamarket-orders-db
+    env_file:
+      - .env
+    ports:
+      - "${ORDERS_DB_PORT:-5434}:5432"
+    volumes:
+      - orders-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${ORDERS_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  payments:
+    build:
+      context: ./payments
+    container_name: orbitamarket-payments
+    depends_on:
+      payments-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "${PAYMENTS_PORT:-8080}:8080"
+
+  users:
+    build:
+      context: ./users
+    container_name: orbitamarket-users
+    depends_on:
+      users-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "${USERS_PORT:-8081}:8080"
+
+  orders:
+    build:
+      context: ./orders
+    container_name: orbitamarket-orders
+    depends_on:
+      orders-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "${ORDERS_PORT:-8082}:8080"
+
+volumes:
+  payments-pgdata:
+  users-pgdata:
+  orders-pgdata:
