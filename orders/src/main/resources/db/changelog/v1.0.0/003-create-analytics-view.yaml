@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-analytics-view
+      author: orbitaMarketOrders
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |
+              CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+
+              CREATE SERVER IF NOT EXISTS users_server
+                FOREIGN DATA WRAPPER postgres_fdw
+                OPTIONS (host 'users-db', port '5432', dbname 'orbitamarket_users');
+
+              CREATE SERVER IF NOT EXISTS payments_server
+                FOREIGN DATA WRAPPER postgres_fdw
+                OPTIONS (host 'payments-db', port '5432', dbname 'orbitamarket_payments');
+
+              CREATE USER MAPPING IF NOT EXISTS FOR CURRENT_USER
+                SERVER users_server
+                OPTIONS (user '${POSTGRES_USER}', password '${POSTGRES_PASSWORD}');
+
+              CREATE USER MAPPING IF NOT EXISTS FOR CURRENT_USER
+                SERVER payments_server
+                OPTIONS (user '${POSTGRES_USER}', password '${POSTGRES_PASSWORD}');
+
+              CREATE FOREIGN TABLE IF NOT EXISTS foreign_users (
+                uid uuid NOT NULL,
+                login text NOT NULL,
+                full_name text NOT NULL
+              )
+              SERVER users_server
+              OPTIONS (schema_name 'public', table_name 'users');
+
+              CREATE FOREIGN TABLE IF NOT EXISTS foreign_accounts (
+                uid uuid NOT NULL,
+                balance numeric(19,2) NOT NULL,
+                currency text NOT NULL
+              )
+              SERVER payments_server
+              OPTIONS (schema_name 'public', table_name 'accounts');
+
+              CREATE OR REPLACE VIEW user_analytics AS
+              SELECT
+                fu.uid AS user_id,
+                fu.login,
+                fu.full_name,
+                COALESCE(fa.balance, 0.00) AS balance,
+                COALESCE(fa.currency, 'GEOCREDITS') AS currency,
+                COUNT(o.uid) AS total_orders,
+                COALESCE(SUM(o.price) FILTER (WHERE o.status = 'PAID'), 0.00) AS total_spent,
+                COUNT(o.uid) FILTER (WHERE o.status = 'PAID') AS paid_orders,
+                COUNT(o.uid) FILTER (WHERE o.status = 'PAYMENT_FAILED') AS failed_orders,
+                COUNT(o.uid) FILTER (WHERE o.status = 'PAYMENT_PENDING') AS pending_orders
+              FROM foreign_users fu
+              LEFT JOIN foreign_accounts fa ON fu.uid = fa.uid
+              LEFT JOIN orders o ON fu.uid = o.account_uid
+              GROUP BY fu.uid, fu.login, fu.full_name, fa.balance, fa.currency
+              ORDER BY total_spent DESC;
