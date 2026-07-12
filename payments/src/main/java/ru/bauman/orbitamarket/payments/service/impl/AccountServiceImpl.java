@@ -76,9 +76,7 @@ public class AccountServiceImpl implements AccountService {
         UUID uid = parseUid(dto.userUid());
         Account account = accountRepository
             .findByUid(uid)
-            .orElseThrow(() ->
-                    new AccountNotFoundException("Account not found for user: " + uid)
-            );
+            .orElseThrow(() -> new AccountNotFoundException("Account not found for user: " + uid));
 
         if (account.getBalance().compareTo(dto.amount()) < 0) {
             throw new InsufficientFundsException(

@@ -38,6 +38,7 @@ public class AuthServiceImpl implements AuthService {
     public TokenPairDto login(String login, String password) {
         User user = userRepository.findByLogin(login)
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid login or password"));
+
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new InvalidCredentialsException("Invalid login or password");
         }

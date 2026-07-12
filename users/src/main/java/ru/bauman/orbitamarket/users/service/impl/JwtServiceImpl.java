@@ -24,12 +24,12 @@ public class JwtServiceImpl implements JwtService {
 
     @Override
     public String generateAccessToken(UUID uid, String login) {
-        return buildToken(uid, login, jwtProperties.getAccessTokenExpiration() * 1000);
+        return buildToken(uid, login, jwtProperties.getAccessTokenExpirationMs());
     }
 
     @Override
     public String generateRefreshToken(UUID uid, String login) {
-        return buildToken(uid, login, jwtProperties.getRefreshTokenExpiration() * 1000);
+        return buildToken(uid, login, jwtProperties.getRefreshTokenExpirationMs());
     }
 
     @Override

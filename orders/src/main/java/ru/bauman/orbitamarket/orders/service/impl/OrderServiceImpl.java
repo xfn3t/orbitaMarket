@@ -89,9 +89,7 @@ public class OrderServiceImpl implements OrderService {
     public OrderDto getByUid(UUID uid) {
         Order order = orderRepository
             .findById(uid)
-            .orElseThrow(() ->
-                new OrderNotFoundException("Order not found: " + uid)
-            );
+            .orElseThrow(() -> new OrderNotFoundException("Order not found: " + uid));
         return orderMapper.toDto(order);
     }
 }

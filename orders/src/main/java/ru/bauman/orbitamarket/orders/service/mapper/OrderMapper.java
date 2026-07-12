@@ -8,7 +8,6 @@ import ru.bauman.orbitamarket.orders.service.dto.OrderDto;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface OrderMapper {
-
     @Mapping(target = "payload", expression = "java(order.getPayloadAsMap())")
     OrderDto toDto(Order order);
 }

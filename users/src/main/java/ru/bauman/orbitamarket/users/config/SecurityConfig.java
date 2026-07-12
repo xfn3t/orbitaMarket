@@ -34,7 +34,6 @@ public class SecurityConfig {
                 auth
                     .requestMatchers(
                         "/auth/**",
-                        "/.well-known/**",
                         "/swagger-ui/**",
                         "/v3/api-docs/**"
                     )
@@ -57,19 +56,21 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(
         AuthenticationConfiguration config
-    ) throws Exception {
+    ) {
         return config.getAuthenticationManager();
     }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         config.setAllowedHeaders(List.of("*"));
-        UrlBasedCorsConfigurationSource source =
-            new UrlBasedCorsConfigurationSource();
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
+
         return source;
     }
 }

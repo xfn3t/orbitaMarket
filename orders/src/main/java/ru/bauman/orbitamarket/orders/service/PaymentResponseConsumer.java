@@ -29,17 +29,15 @@ public class PaymentResponseConsumer {
     @Transactional
     public void handlePaymentResponse(String message) {
         try {
+
             PaymentResponseEvent event = objectMapper.readValue(
                 message,
                 PaymentResponseEvent.class
             );
+
             Order order = orderRepository
                 .findById(event.orderId())
-                .orElseThrow(() ->
-                    new OrderNotFoundException(
-                        "Order not found: " + event.orderId()
-                    )
-                );
+                .orElseThrow(() -> new OrderNotFoundException("Order not found: " + event.orderId()));
 
             if ("SUCCESS".equals(event.status())) {
                 order.setStatus(OrderStatus.PAID);
@@ -47,12 +45,15 @@ public class PaymentResponseConsumer {
                 order.setStatus(OrderStatus.PAYMENT_FAILED);
                 order.setErrorMessage(event.errorCode());
             }
+
             orderRepository.save(order);
+
             log.info(
                 "Order {} updated to status {} after payment response",
                 event.orderId(),
                 order.getStatus()
             );
+
         } catch (JsonProcessingException e) {
             log.error(
                 "Failed to deserialize payment response: {}",
