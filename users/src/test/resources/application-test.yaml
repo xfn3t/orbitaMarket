@@ -14,4 +14,5 @@ spring:
     enabled: false
 
 jwt:
-  secret: test-secret-key-for-jwt-signing-min-256-bits-long
+  private-key-path: classpath:keys/private.pem
+  public-key-path: classpath:keys/public.pem

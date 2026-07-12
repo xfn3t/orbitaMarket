@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: orbitaMarketGateway
+  cloud:
+    gateway:
+      routes:
+        - id: users-public
+          uri: ${gateway.routes.users}
+          predicates:
+            - Path=/auth/**
+        - id: users
+          uri: ${gateway.routes.users}
+          predicates:
+            - Path=/users/**
+          filters:
+            - JwtAuth
+        - id: payments
+          uri: ${gateway.routes.payments}
+          predicates:
+            - Path=/accounts/**
+          filters:
+            - JwtAuth
+        - id: orders
+          uri: ${gateway.routes.orders}
+          predicates:
+            - Path=/orders/**
+          filters:
+            - JwtAuth
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+jwt:
+  secret: ${JWT_SECRET}
+
+auth:
+  cache-ttl-seconds: 60
+
+gateway:
+  routes:
+    users: http://users:8080
+    payments: http://payments:8080
+    orders: http://orders:8080
+
+server:
+  port: 8080

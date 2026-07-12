@@ -15,3 +15,13 @@ jwt:
   access-token-expiration: 900
   refresh-token-expiration: 604800
   secret: ${JWT_SECRET}
+
+auth:
+  access-rules:
+    ADMIN:
+      - /**
+    USER:
+      - /auth/**
+      - /users/me
+      - /accounts/**
+      - /orders/**

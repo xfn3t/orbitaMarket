@@ -1,22 +1,23 @@
 package ru.bauman.orbitamarket.orders.entity;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 import ru.bauman.orbitamarket.orders.entity.enums.OrderStatus;
 import ru.bauman.orbitamarket.orders.entity.enums.ProductType;
@@ -24,8 +25,11 @@ import ru.bauman.orbitamarket.orders.entity.enums.ProductType;
 @Entity
 @Table(name = "orders")
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Order {
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     @Id
     @Column(name = "uid", nullable = false, updatable = false)
@@ -38,7 +42,6 @@ public class Order {
     @Column(name = "product_type", nullable = false, length = 32)
     private ProductType productType;
 
-    @Setter
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 32)
     private OrderStatus status;
@@ -48,26 +51,25 @@ public class Order {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
-    private Map<String, Object> payload;
+    private String payload;
 
-    @Setter
     @Column(name = "error_message")
     private String errorMessage;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Order(
-        UUID uid,
-        UUID accountUid,
-        ProductType productType,
-        OrderStatus status,
-        BigDecimal price,
-        Map<String, Object> payload
-    ) {
+    public Order(UUID uid, UUID accountUid, ProductType productType,
+                 OrderStatus status, BigDecimal price, Map<String, Object> payload) {
+        this(uid, accountUid, productType, status, price, toJson(payload));
+    }
+
+    public Order(UUID uid, UUID accountUid, ProductType productType,
+                 OrderStatus status, BigDecimal price, String payload) {
         Instant now = Instant.now();
         this.uid = uid;
         this.accountUid = accountUid;
@@ -79,8 +81,19 @@ public class Order {
         this.updatedAt = now;
     }
 
-    @PreUpdate
-    void onUpdate() {
-        this.updatedAt = Instant.now();
+    public Map<String, Object> getPayloadAsMap() {
+        try {
+            return objectMapper.readValue(payload, new TypeReference<>() {});
+        } catch (Exception e) {
+            return Map.of();
+        }
+    }
+
+    private static String toJson(Map<String, Object> map) {
+        try {
+            return objectMapper.writeValueAsString(map);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

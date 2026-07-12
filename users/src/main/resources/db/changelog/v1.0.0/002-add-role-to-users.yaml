@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-role-to-users
+      author: orbitaMarketUsers
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: role
+                  type: varchar(32)
+                  defaultValue: USER
+                  constraints:
+                    nullable: false

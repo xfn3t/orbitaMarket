@@ -2,8 +2,6 @@ services:
   kafka:
     image: confluentinc/cp-kafka:7.5.0
     container_name: orbitamarket-kafka
-    ports:
-      - "9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
@@ -16,11 +14,7 @@ services:
       KAFKA_KRAFT_CLUSTER_ID: 7JwJQ1Z9T5K3X8pLmN2vR4
       CLUSTER_ID: 7JwJQ1Z9T5K3X8pLmN2vR4
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "kafka-broker-api-versions --bootstrap-server localhost:9092",
-        ]
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092"]
       interval: 10s
       timeout: 10s
       retries: 10
@@ -29,20 +23,13 @@ services:
   payments-db:
     image: postgres:15-alpine
     container_name: orbitamarket-payments-db
-    env_file:
-      - .env
+    env_file: .env
     environment:
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
-    ports:
-      - "${PAYMENTS_DB_PORT:-5432}:5432"
     volumes:
       - payments-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER} -d ${PAYMENTS_POSTGRES_DB}",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${PAYMENTS_POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -50,17 +37,13 @@ services:
   users-db:
     image: postgres:15-alpine
     container_name: orbitamarket-users-db
-    env_file:
-      - .env
+    env_file: .env
     environment:
       POSTGRES_DB: ${USERS_POSTGRES_DB}
-    ports:
-      - "${USERS_DB_PORT:-5433}:5432"
     volumes:
       - users-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USERS_POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USERS_POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -68,24 +51,40 @@ services:
   orders-db:
     image: postgres:15-alpine
     container_name: orbitamarket-orders-db
-    env_file:
-      - .env
+    env_file: .env
     environment:
       POSTGRES_DB: ${ORDERS_POSTGRES_DB}
-    ports:
-      - "${ORDERS_DB_PORT:-5434}:5432"
     volumes:
       - orders-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${ORDERS_POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${ORDERS_POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: orbitamarket-redis
+    ports:
+      - "6379:6379"
+
+  gateway:
+    build:
+      context: ./gateway
+    container_name: orbitamarket-gateway
+    depends_on:
+      - redis
+      - users
+      - payments
+      - orders
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_HOST: redis
+    ports:
+      - "8080:8080"
+
   payments:
-    env_file:
-      - .env
+    env_file: .env
     build:
       context: ./payments
     container_name: orbitamarket-payments
@@ -98,12 +97,10 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_PROFILES_ACTIVE: docker
-    ports:
-      - "${PAYMENTS_PORT:-8080}:8080"
+      LOGGING_LEVEL_ROOT: DEBUG
 
   users:
-    env_file:
-      - .env
+    env_file: .env
     build:
       context: ./users
     container_name: orbitamarket-users
@@ -116,12 +113,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET}
-    ports:
-      - "${USERS_PORT:-8081}:8080"
+      LOGGING_LEVEL_ROOT: DEBUG
 
   orders:
-    env_file:
-      - .env
+    env_file: .env
     build:
       context: ./orders
     container_name: orbitamarket-orders
@@ -135,8 +130,6 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_PROFILES_ACTIVE: docker
-    ports:
-      - "${ORDERS_PORT:-8082}:8080"
 
 volumes:
   payments-pgdata:

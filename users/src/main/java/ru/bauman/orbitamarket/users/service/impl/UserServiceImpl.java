@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bauman.orbitamarket.users.entity.User;
+import ru.bauman.orbitamarket.users.entity.UserRole;
 import ru.bauman.orbitamarket.users.exception.UserAlreadyExistsException;
 import ru.bauman.orbitamarket.users.exception.UserNotFoundException;
 import ru.bauman.orbitamarket.users.repository.UserRepository;
@@ -32,6 +33,7 @@ public class UserServiceImpl implements UserService {
                 .login(login)
                 .password(passwordEncoder.encode(password))
                 .fullName(fullName)
+                .role(UserRole.USER)
                 .build();
         return userMapper.toDto(userRepository.save(user));
     }
