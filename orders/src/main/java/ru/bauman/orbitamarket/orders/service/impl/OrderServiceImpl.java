@@ -67,8 +67,10 @@ public class OrderServiceImpl implements OrderService {
             outboxRepository.save(
                 new OutboxMessage(event.eventId(), paymentRequestTopic, payload)
             );
+            order.setStatus(OrderStatus.PAYMENT_PENDING);
+            orderRepository.save(order);
             log.info(
-                "Payment request event {} persisted to outbox for order {}",
+                "Payment request event {} persisted to outbox for order {}, status updated to PAYMENT_PENDING",
                 event.eventId(),
                 orderId
             );
