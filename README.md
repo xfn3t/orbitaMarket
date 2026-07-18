@@ -1,5 +1,3 @@
-dublicate PROEJCET.md 
-
 # OrbitaMarket
 
 ## Цель
@@ -37,6 +35,22 @@ PostgreSQL 15, Redis 7, Kafka, Liquibase, MapStruct, Lombok, JWT, Docker Compose
 
 ---
 
+## Эндпоинты
+
+| Метод | URL | Назначение |
+|-------|-----|------------|
+| POST | /auth/register | Регистрация |
+| POST | /auth/login | Логин, получение access + refresh токенов |
+| POST | /auth/refresh | Обновление токенов |
+| GET | /users/me | Текущий пользователь |
+| POST | /accounts | Создание счета |
+| POST | /accounts/top-up | Пополнение баланса |
+| GET | /accounts/balance | Проверка баланса |
+| POST | /orders | Создание заказа |
+| GET | /orders/{uid} | Получение заказа по uid |
+
+---
+
 ## Быстрый старт
 
 ```bash
@@ -44,12 +58,18 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Swagger: 
-http://localhost:8080/swagger-ui.html (users)
-http://localhost:8080/swagger-ui.html (payments)
-http://localhost:8080/swagger-ui.html (orders)
+Swagger:
+http://localhost:8081/swagger-ui.html (users)
+http://localhost:8082/swagger-ui.html (payments)
+http://localhost:8083/swagger-ui.html (orders)
 
 ---
+
+## Автотесты
+
+Репозиторий с автотестами: https://github.com/xfn3t/orbitaMarketTest
+
+Полный цикл от регистрации до покупки, валидация ошибок, безопасность. Allure-отчеты.
 
 ---
 

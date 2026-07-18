@@ -14,7 +14,11 @@ services:
       KAFKA_KRAFT_CLUSTER_ID: 7JwJQ1Z9T5K3X8pLmN2vR4
       CLUSTER_ID: 7JwJQ1Z9T5K3X8pLmN2vR4
     healthcheck:
-      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092"]
+      test:
+        [
+          "CMD-SHELL",
+          "kafka-broker-api-versions --bootstrap-server localhost:9092",
+        ]
       interval: 10s
       timeout: 10s
       retries: 10
@@ -29,7 +33,11 @@ services:
     volumes:
       - payments-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${PAYMENTS_POSTGRES_DB}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER} -d ${PAYMENTS_POSTGRES_DB}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -43,7 +51,8 @@ services:
     volumes:
       - users-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USERS_POSTGRES_DB}"]
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USERS_POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -57,7 +66,8 @@ services:
     volumes:
       - orders-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${ORDERS_POSTGRES_DB}"]
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${ORDERS_POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -98,6 +108,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_PROFILES_ACTIVE: docker
       LOGGING_LEVEL_ROOT: DEBUG
+    ports:
+      - "8082:8080"
 
   users:
     env_file: .env
@@ -114,6 +126,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET}
       LOGGING_LEVEL_ROOT: DEBUG
+    ports:
+      - "8081:8080"
 
   orders:
     env_file: .env
@@ -130,6 +144,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_PROFILES_ACTIVE: docker
+      LOGGING_LEVEL_ROOT: DEBUG
+    ports:
+      - "8083:8080"
 
 volumes:
   payments-pgdata:
